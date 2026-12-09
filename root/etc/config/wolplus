@@ -1,9 +1,0 @@
-
-config standalone 'standalone'
-	option enabled '0'
-	option port '8099'
-	option listen_scope 'lan'
-	option https '0'
-	option cert '/etc/uhttpd.crt'
-	option key '/etc/uhttpd.key'
-	option session_ttl '3600'
