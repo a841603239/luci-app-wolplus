@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>Wake on LAN +</title>
+<style>
+:root {
+	--bg: #f3f5f8;
+	--card: #ffffff;
+	--text: #18202c;
+	--muted: #5c6878;
+	--border: #e2e8f0;
+	--accent: #2563eb;
+	--accent-hover: #1d4ed8;
+	--accent-soft: rgba(37, 99, 235, 0.1);
+	--danger: #dc2626;
+	--danger-soft: rgba(220, 38, 38, 0.1);
+	--success: #16a34a;
+	--success-soft: rgba(22, 163, 74, 0.12);
+	--shadow: 0 8px 28px rgba(15, 23, 42, 0.08);
+	--radius: 14px;
+}
+@media (prefers-color-scheme: dark) {
+	:root {
+		--bg: #0f141c;
+		--card: #18202b;
+		--text: #eef2f7;
+		--muted: #94a3b8;
+		--border: #283344;
+		--accent: #3b82f6;
+		--accent-hover: #2563eb;
+		--accent-soft: rgba(59, 130, 246, 0.16);
+		--danger: #f87171;
+		--danger-soft: rgba(248, 113, 113, 0.14);
+		--success: #4ade80;
+		--success-soft: rgba(74, 222, 128, 0.14);
+		--shadow: 0 10px 32px rgba(0, 0, 0, 0.35);
+	}
+}
+* { box-sizing: border-box; }
+body {
+	margin: 0;
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+	background: var(--bg);
+	color: var(--text);
+	min-height: 100vh;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	padding: 20px 16px 40px;
+}
+.shell {
+	width: 100%;
+	max-width: 680px;
+}
+.topbar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	margin-bottom: 18px;
+}
+.brand {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	font-size: 19px;
+	font-weight: 700;
+	letter-spacing: -0.01em;
+}
+.brand-icon {
+	width: 36px;
+	height: 36px;
+	border-radius: 10px;
+	background: var(--accent-soft);
+	color: var(--accent);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+}
+.topbar-actions {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+.card {
+	background: var(--card);
+	border: 1px solid var(--border);
+	border-radius: var(--radius);
+	box-shadow: var(--shadow);
+	padding: 24px;
+}
+.login-card {
+	max-width: 400px;
+	margin: 48px auto 0;
+}
+.login-card h2 {
+	margin: 0 0 6px;
+	font-size: 20px;
+}
+.subtitle {
+	margin: 0 0 20px;
+	color: var(--muted);
+	font-size: 14px;
+	line-height: 1.5;
+}
+.field {
+	position: relative;
+	margin-bottom: 14px;
+}
+.field input {
+	width: 100%;
+	padding: 12px 44px 12px 14px;
+	font-size: 15px;
+	border: 1px solid var(--border);
+	border-radius: 10px;
+	background: var(--bg);
+	color: var(--text);
+	outline: none;
+	transition: border-color 0.15s;
+}
+.field input:focus {
+	border-color: var(--accent);
+}
+.toggle-pw {
+	position: absolute;
+	right: 8px;
+	top: 50%;
+	transform: translateY(-50%);
+	background: transparent;
+	border: none;
+	color: var(--muted);
+	cursor: pointer;
+	padding: 6px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 6px;
+}
+.toggle-pw:hover {
+	color: var(--text);
+}
+.btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	border: 1px solid transparent;
+	border-radius: 10px;
+	padding: 10px 16px;
+	font-size: 14px;
+	font-weight: 600;
+	cursor: pointer;
+	transition: background 0.15s, opacity 0.15s, border-color 0.15s;
+	white-space: nowrap;
+}
+.btn:disabled {
+	opacity: 0.6;
+	cursor: not-allowed;
+}
+.btn-primary {
+	background: var(--accent);
+	color: #fff;
+}
+.btn-primary:hover:not(:disabled) {
+	background: var(--accent-hover);
+}
+.btn-full {
+	width: 100%;
+	padding: 12px 16px;
+	font-size: 15px;
+}
+.btn-ghost {
+	background: var(--card);
+	color: var(--text);
+	border-color: var(--border);
+	padding: 8px 12px;
+	font-size: 13px;
+}
+.btn-ghost:hover:not(:disabled) {
+	border-color: var(--accent);
+	color: var(--accent);
+}
+.alert {
+	display: none;
+	padding: 10px 12px;
+	border-radius: 10px;
+	font-size: 13px;
+	line-height: 1.5;
+	margin-bottom: 14px;
+}
+.alert.show {
+	display: block;
+}
+.alert-error {
+	background: var(--danger-soft);
+	color: var(--danger);
+}
+.client-list {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+.client-item {
+	background: var(--card);
+	border: 1px solid var(--border);
+	border-radius: var(--radius);
+	padding: 16px 18px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 14px;
+	box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+.client-info {
+	min-width: 0;
+	flex: 1;
+}
+.client-name {
+	font-size: 16px;
+	font-weight: 600;
+	margin-bottom: 6px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.client-meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	font-size: 12.5px;
+	color: var(--muted);
+}
+.mono {
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	letter-spacing: 0.02em;
+}
+.badge {
+	display: inline-block;
+	padding: 2px 8px;
+	border-radius: 999px;
+	background: var(--accent-soft);
+	color: var(--accent);
+	font-size: 12px;
+	font-weight: 500;
+}
+.empty {
+	text-align: center;
+	padding: 40px 20px;
+	color: var(--muted);
+	font-size: 14px;
+}
+.hidden {
+	display: none !important;
+}
+.toast-wrap {
+	position: fixed;
+	left: 50%;
+	bottom: 24px;
+	transform: translateX(-50%);
+	z-index: 999;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	width: calc(100% - 32px);
+	max-width: 420px;
+	pointer-events: none;
+}
+.toast {
+	padding: 12px 16px;
+	border-radius: 12px;
+	font-size: 14px;
+	font-weight: 500;
+	box-shadow: var(--shadow);
+	background: var(--card);
+	border: 1px solid var(--border);
+	color: var(--text);
+	pointer-events: auto;
+	word-break: break-word;
+}
+.toast.ok {
+	border-color: var(--success);
+	background: var(--card);
+	color: var(--success);
+}
+.toast.err {
+	border-color: var(--danger);
+	background: var(--card);
+	color: var(--danger);
+}
+.spinner {
+	width: 14px;
+	height: 14px;
+	border: 2px solid rgba(255, 255, 255, 0.35);
+	border-top-color: #fff;
+	border-radius: 50%;
+	animation: spin 0.7s linear infinite;
+}
+@keyframes spin {
+	to { transform: rotate(360deg); }
+}
+@media (max-width: 480px) {
+	.client-item {
+		flex-direction: column;
+		align-items: stretch;
+	}
+	.client-item .btn {
+		width: 100%;
+	}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+	<div class="topbar">
+		<div class="brand">
+			<span class="brand-icon" aria-hidden="true">
+				<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+					<path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path>
+					<line x1="12" y1="2" x2="12" y2="12"></line>
+				</svg>
+			</span>
+			<span id="brandTitle">Wake on LAN +</span>
+		</div>
+		<div class="topbar-actions">
+			<button type="button" class="btn btn-ghost" id="langBtn">EN</button>
+			<button type="button" class="btn btn-ghost hidden" id="refreshBtn"></button>
+			<button type="button" class="btn btn-ghost hidden" id="logoutBtn"></button>
+		</div>
+	</div>
+
+	<div id="loginView" class="card login-card hidden">
+		<h2 id="loginTitle"></h2>
+		<p class="subtitle" id="loginDesc"></p>
+		<div id="loginError" class="alert alert-error" role="alert"></div>
+		<form id="loginForm" autocomplete="off">
+			<div class="field">
+				<input id="passwordInput" type="password" autocomplete="current-password" required>
+				<button type="button" class="toggle-pw" id="togglePwBtn" aria-label="Toggle password">
+					<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+						<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+						<circle cx="12" cy="12" r="3"></circle>
+					</svg>
+				</button>
+			</div>
+			<button type="submit" class="btn btn-primary btn-full" id="loginSubmitBtn"></button>
+		</form>
+	</div>
+
+	<div id="appView" class="hidden">
+		<div id="clientList" class="client-list"></div>
+	</div>
+</div>
+
+<div id="toastWrap" class="toast-wrap" aria-live="polite"></div>
+
+<script>
+(function() {
+	'use strict';
+
+	const I18N = {
+		zh: {
+			title: '网络唤醒++',
+			loginTitle: '请输入访问密码',
+			loginDesc: '此独立端口仅用于查看已配置设备并发送唤醒包。',
+			passwordPlaceholder: '输入独立访问密码',
+			loginBtn: '登录',
+			loggingIn: '验证中...',
+			refresh: '刷新',
+			logout: '退出',
+			wake: '唤醒',
+			waking: '唤醒中...',
+			empty: '暂无可唤醒设备，请先在 OpenWrt LuCI 管理页中添加主机。',
+			wakeOk: '已发送唤醒包：',
+			wakeFail: '唤醒失败：',
+			errInvalidPw: '密码错误',
+			errRemaining: '，剩余尝试次数：',
+			errLocked: '尝试次数过多，请等待 {s} 秒后再试。',
+			errNotConfigured: '独立唤醒服务尚未启用或未配置密码。',
+			errNetwork: '网络请求失败，请检查路由器连接。',
+			errSessionExpired: '登录已过期，请重新输入密码。',
+			loggedOut: '已退出登录',
+			langSwitch: 'EN'
+		},
+		en: {
+			title: 'Wake on LAN +',
+			loginTitle: 'Access Password',
+			loginDesc: 'This standalone portal only allows viewing configured hosts and sending Wake-on-LAN packets.',
+			passwordPlaceholder: 'Enter access password',
+			loginBtn: 'Sign In',
+			loggingIn: 'Verifying...',
+			refresh: 'Refresh',
+			logout: 'Sign Out',
+			wake: 'Wake',
+			waking: 'Waking...',
+			empty: 'No host clients configured. Please add hosts in OpenWrt LuCI.',
+			wakeOk: 'Wake packet sent: ',
+			wakeFail: 'Wake failed: ',
+			errInvalidPw: 'Incorrect password',
+			errRemaining: '. Attempts left: ',
+			errLocked: 'Too many failed attempts. Try again in {s}s.',
+			errNotConfigured: 'Standalone service is disabled or password is not set.',
+			errNetwork: 'Network request failed. Please check router connection.',
+			errSessionExpired: 'Session expired. Please sign in again.',
+			loggedOut: 'Signed out',
+			langSwitch: '中文'
+		}
+	};
+
+	let lang = (localStorage.getItem('wolplus_lang') || ((navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en'));
+	if (!I18N[lang]) lang = 'en';
+
+	let lockTimer = null;
+	let lockUntil = 0;
+
+	const el = {
+		brandTitle: document.getElementById('brandTitle'),
+		langBtn: document.getElementById('langBtn'),
+		refreshBtn: document.getElementById('refreshBtn'),
+		logoutBtn: document.getElementById('logoutBtn'),
+		loginView: document.getElementById('loginView'),
+		loginTitle: document.getElementById('loginTitle'),
+		loginDesc: document.getElementById('loginDesc'),
+		loginError: document.getElementById('loginError'),
+		loginForm: document.getElementById('loginForm'),
+		passwordInput: document.getElementById('passwordInput'),
+		togglePwBtn: document.getElementById('togglePwBtn'),
+		loginSubmitBtn: document.getElementById('loginSubmitBtn'),
+		appView: document.getElementById('appView'),
+		clientList: document.getElementById('clientList'),
+		toastWrap: document.getElementById('toastWrap')
+	};
+
+	function t(key) {
+		return (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
+	}
+
+	function applyLang() {
+		document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+		document.title = t('title');
+		el.brandTitle.textContent = t('title');
+		el.langBtn.textContent = t('langSwitch');
+		el.refreshBtn.textContent = t('refresh');
+		el.logoutBtn.textContent = t('logout');
+		el.loginTitle.textContent = t('loginTitle');
+		el.loginDesc.textContent = t('loginDesc');
+		el.passwordInput.placeholder = t('passwordPlaceholder');
+		if (!el.loginSubmitBtn.disabled)
+			el.loginSubmitBtn.textContent = t('loginBtn');
+	}
+
+	function showToast(msg, type) {
+		const node = document.createElement('div');
+		node.className = 'toast' + (type ? ' ' + type : '');
+		node.textContent = msg;
+		el.toastWrap.appendChild(node);
+		setTimeout(function() {
+			node.remove();
+		}, 3500);
+	}
+
+	function setLoginError(msg) {
+		if (!msg) {
+			el.loginError.textContent = '';
+			el.loginError.classList.remove('show');
+			return;
+		}
+		el.loginError.textContent = msg;
+		el.loginError.classList.add('show');
+	}
+
+	function clearLockTimer() {
+		if (lockTimer) {
+			clearInterval(lockTimer);
+			lockTimer = null;
+		}
+		lockUntil = 0;
+	}
+
+	function startLockCountdown(seconds) {
+		clearLockTimer();
+		lockUntil = Date.now() + seconds * 1000;
+		const tick = function() {
+			const left = Math.max(0, Math.ceil((lockUntil - Date.now()) / 1000));
+			if (left <= 0) {
+				clearLockTimer();
+				setLoginError('');
+				el.loginSubmitBtn.disabled = false;
+				el.loginSubmitBtn.textContent = t('loginBtn');
+				return;
+			}
+			el.loginSubmitBtn.disabled = true;
+			setLoginError(t('errLocked').replace('{s}', String(left)));
+		};
+		tick();
+		lockTimer = setInterval(tick, 1000);
+	}
+
+	async function apiRequest(action, method, body) {
+		const opts = {
+			method: method || 'GET',
+			credentials: 'same-origin',
+			headers: {
+				'X-Requested-With': 'wolplus'
+			}
+		};
+		if (body !== undefined) {
+			opts.headers['Content-Type'] = 'application/json';
+			opts.body = JSON.stringify(body);
+		}
+		const res = await fetch('/cgi-bin/api?action=' + encodeURIComponent(action), opts);
+		let data = {};
+		try {
+			data = await res.json();
+		} catch (e) {}
+		return { status: res.status, data: data };
+	}
+
+	function showLogin(errorMsg) {
+		el.appView.classList.add('hidden');
+		el.refreshBtn.classList.add('hidden');
+		el.logoutBtn.classList.add('hidden');
+		el.loginView.classList.remove('hidden');
+		el.passwordInput.value = '';
+		if (errorMsg)
+			setLoginError(errorMsg);
+		setTimeout(function() { el.passwordInput.focus(); }, 50);
+	}
+
+	function showApp() {
+		clearLockTimer();
+		setLoginError('');
+		el.loginView.classList.add('hidden');
+		el.appView.classList.remove('hidden');
+		el.refreshBtn.classList.remove('hidden');
+		el.logoutBtn.classList.remove('hidden');
+	}
+
+	function renderClients(clients) {
+		el.clientList.textContent = '';
+
+		if (!clients || !clients.length) {
+			const emptyCard = document.createElement('div');
+			emptyCard.className = 'card empty';
+			emptyCard.textContent = t('empty');
+			el.clientList.appendChild(emptyCard);
+			return;
+		}
+
+		clients.forEach(function(item) {
+			const row = document.createElement('div');
+			row.className = 'client-item';
+
+			const info = document.createElement('div');
+			info.className = 'client-info';
+
+			const nameEl = document.createElement('div');
+			nameEl.className = 'client-name';
+			nameEl.textContent = item.name || item.macaddr;
+
+			const metaEl = document.createElement('div');
+			metaEl.className = 'client-meta';
+
+			const macEl = document.createElement('span');
+			macEl.className = 'mono';
+			macEl.textContent = item.macaddr;
+			metaEl.appendChild(macEl);
+
+			if (item.maceth) {
+				const ethEl = document.createElement('span');
+				ethEl.className = 'badge';
+				ethEl.textContent = item.maceth;
+				metaEl.appendChild(ethEl);
+			}
+
+			info.appendChild(nameEl);
+			info.appendChild(metaEl);
+
+			const wakeBtn = document.createElement('button');
+			wakeBtn.type = 'button';
+			wakeBtn.className = 'btn btn-primary';
+			wakeBtn.textContent = t('wake');
+			wakeBtn.addEventListener('click', function() {
+				handleWake(item, wakeBtn);
+			});
+
+			row.appendChild(info);
+			row.appendChild(wakeBtn);
+			el.clientList.appendChild(row);
+		});
+	}
+
+	async function loadClients() {
+		el.refreshBtn.disabled = true;
+		try {
+			const resp = await apiRequest('clients', 'GET');
+			if (resp.status === 401) {
+				showLogin(t('errSessionExpired'));
+				return;
+			}
+			if (resp.status === 503) {
+				showLogin(t('errNotConfigured'));
+				return;
+			}
+			if (!resp.data || !resp.data.ok) {
+				showToast(t('errNetwork'), 'err');
+				return;
+			}
+			renderClients(resp.data.clients || []);
+		} catch (e) {
+			showToast(t('errNetwork'), 'err');
+		} finally {
+			el.refreshBtn.disabled = false;
+		}
+	}
+
+	async function handleWake(item, btn) {
+		btn.disabled = true;
+		btn.textContent = '';
+		const sp = document.createElement('span');
+		sp.className = 'spinner';
+		const txt = document.createElement('span');
+		txt.textContent = t('waking');
+		btn.appendChild(sp);
+		btn.appendChild(txt);
+
+		try {
+			const resp = await apiRequest('awake', 'POST', { section: item.id });
+			if (resp.status === 401) {
+				showLogin(t('errSessionExpired'));
+				return;
+			}
+			const label = item.name || item.macaddr;
+			if (resp.data && resp.data.ok) {
+				showToast(t('wakeOk') + label, 'ok');
+			} else {
+				const detail = (resp.data && resp.data.data) ? (' (' + resp.data.data + ')') : '';
+				showToast(t('wakeFail') + label + detail, 'err');
+			}
+		} catch (e) {
+			showToast(t('errNetwork'), 'err');
+		} finally {
+			btn.disabled = false;
+			btn.textContent = t('wake');
+		}
+	}
+
+	el.loginForm.addEventListener('submit', async function(ev) {
+		ev.preventDefault();
+		if (lockUntil > Date.now())
+			return;
+
+		const pw = el.passwordInput.value;
+		if (!pw)
+			return;
+
+		setLoginError('');
+		el.loginSubmitBtn.disabled = true;
+		el.loginSubmitBtn.textContent = t('loggingIn');
+
+		try {
+			const resp = await apiRequest('login', 'POST', { password: pw });
+			if (resp.status === 200 && resp.data && resp.data.ok) {
+				el.passwordInput.value = '';
+				showApp();
+				await loadClients();
+			} else if (resp.status === 429) {
+				const retry = (resp.data && resp.data.retry_after) || 60;
+				startLockCountdown(retry);
+			} else if (resp.status === 401) {
+				let msg = t('errInvalidPw');
+				if (resp.data && typeof resp.data.remaining === 'number')
+					msg += t('errRemaining') + resp.data.remaining;
+				setLoginError(msg);
+				el.passwordInput.select();
+			} else if (resp.status === 503) {
+				setLoginError(t('errNotConfigured'));
+			} else {
+				setLoginError(t('errNetwork'));
+			}
+		} catch (e) {
+			setLoginError(t('errNetwork'));
+		} finally {
+			if (lockUntil <= Date.now()) {
+				el.loginSubmitBtn.disabled = false;
+				el.loginSubmitBtn.textContent = t('loginBtn');
+			}
+		}
+	});
+
+	el.togglePwBtn.addEventListener('click', function() {
+		el.passwordInput.type = el.passwordInput.type === 'password' ? 'text' : 'password';
+		el.passwordInput.focus();
+	});
+
+	el.refreshBtn.addEventListener('click', function() {
+		loadClients();
+	});
+
+	el.logoutBtn.addEventListener('click', async function() {
+		try {
+			await apiRequest('logout', 'POST', {});
+		} catch (e) {}
+		showLogin();
+		showToast(t('loggedOut'), 'ok');
+	});
+
+	el.langBtn.addEventListener('click', function() {
+		lang = lang === 'zh' ? 'en' : 'zh';
+		localStorage.setItem('wolplus_lang', lang);
+		applyLang();
+		if (!el.appView.classList.contains('hidden'))
+			loadClients();
+	});
+
+	async function init() {
+		applyLang();
+		try {
+			const resp = await apiRequest('session', 'GET');
+			if (resp.status === 503) {
+				showLogin(t('errNotConfigured'));
+				return;
+			}
+			if (resp.status === 200 && resp.data && resp.data.authenticated) {
+				showApp();
+				await loadClients();
+			} else {
+				showLogin();
+			}
+		} catch (e) {
+			showLogin(t('errNetwork'));
+		}
+	}
+
+	init();
+})();
+</script>
+</body>
+</html>

@@ -1,11 +1,37 @@
 #!/bin/sh
 
-uci -q batch <<-EOF >/dev/null
-	delete ucitrack.@wolplus[-1]
-	add ucitrack wolplus
-	set ucitrack.@wolplus[-1].init=wolplus
-	commit ucitrack
-EOF
+# 修复脚本执行权限（部分打包/编译环境可能丢失执行位）
+chmod 0755 /usr/share/rpcd/ucode/luci.wolplus 2>/dev/null
+chmod 0755 /usr/share/wolplus/www/cgi-bin/api 2>/dev/null
+chmod 0755 /etc/init.d/wolplus 2>/dev/null
 
-rm -f /tmp/luci-indexcache
+# 兼容升级场景：确保 standalone 配置节存在
+if [ ! -f /etc/config/wolplus ]; then
+	touch /etc/config/wolplus
+fi
+
+if ! uci -q get wolplus.standalone >/dev/null 2>&1; then
+	uci -q batch <<-EOF
+		set wolplus.standalone=standalone
+		set wolplus.standalone.enabled='0'
+		set wolplus.standalone.port='8099'
+		set wolplus.standalone.listen_scope='lan'
+		set wolplus.standalone.https='0'
+		set wolplus.standalone.cert='/etc/uhttpd.crt'
+		set wolplus.standalone.key='/etc/uhttpd.key'
+		set wolplus.standalone.session_ttl='3600'
+		commit wolplus
+	EOF
+fi
+
+chmod 0600 /etc/config/wolplus 2>/dev/null
+
+# 注册开机自启（实际是否监听由 enabled=1 控制）
+/etc/init.d/wolplus enable 2>/dev/null
+
+# 清理缓存并重载 rpcd
+rm -f /tmp/luci-indexcache.*
+rm -rf /tmp/luci-modulecache/
+/etc/init.d/rpcd reload 2>/dev/null
+
 exit 0
