@@ -98,6 +98,12 @@ return view.extend({
 		const st = loadResults[2] || {};
 		this.standaloneStatus = st;
 
+		if (st.enabled && st.password_set && !st.running) {
+			setTimeout(L.bind(function() {
+				this.refreshStatusUI();
+			}, this), 1500);
+		}
+
 		if (!uci.get('wolplus', 'standalone'))
 			uci.add('wolplus', 'standalone', 'standalone');
 

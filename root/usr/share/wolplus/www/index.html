@@ -381,6 +381,8 @@ body {
 			errRemaining: '，剩余尝试次数：',
 			errLocked: '尝试次数过多，请等待 {s} 秒后再试。',
 			errNotConfigured: '独立唤醒服务尚未启用或未配置密码。',
+			errForbidden: '请求被安全策略拦截，请刷新页面后重试。',
+			errServer: '服务端错误',
 			errNetwork: '网络请求失败，请检查路由器连接。',
 			errSessionExpired: '登录已过期，请重新输入密码。',
 			loggedOut: '已退出登录',
@@ -404,6 +406,8 @@ body {
 			errRemaining: '. Attempts left: ',
 			errLocked: 'Too many failed attempts. Try again in {s}s.',
 			errNotConfigured: 'Standalone service is disabled or password is not set.',
+			errForbidden: 'Request blocked by security policy. Please refresh and try again.',
+			errServer: 'Server error',
 			errNetwork: 'Network request failed. Please check router connection.',
 			errSessionExpired: 'Session expired. Please sign in again.',
 			loggedOut: 'Signed out',
@@ -416,6 +420,7 @@ body {
 
 	let lockTimer = null;
 	let lockUntil = 0;
+	let csrfToken = '';
 
 	const el = {
 		brandTitle: document.getElementById('brandTitle'),
@@ -504,9 +509,7 @@ body {
 		const opts = {
 			method: method || 'GET',
 			credentials: 'same-origin',
-			headers: {
-				'X-Requested-With': 'wolplus'
-			}
+			headers: {}
 		};
 		if (body !== undefined) {
 			opts.headers['Content-Type'] = 'application/json';
@@ -629,8 +632,9 @@ body {
 		btn.appendChild(txt);
 
 		try {
-			const resp = await apiRequest('awake', 'POST', { section: item.id });
-			if (resp.status === 401) {
+			const resp = await apiRequest('awake', 'POST', { section: item.id, csrf_token: csrfToken });
+			if (resp.status === 401 || resp.status === 403) {
+				csrfToken = '';
 				showLogin(t('errSessionExpired'));
 				return;
 			}
@@ -665,6 +669,7 @@ body {
 		try {
 			const resp = await apiRequest('login', 'POST', { password: pw });
 			if (resp.status === 200 && resp.data && resp.data.ok) {
+				csrfToken = resp.data.csrf_token || '';
 				el.passwordInput.value = '';
 				showApp();
 				await loadClients();
@@ -679,8 +684,11 @@ body {
 				el.passwordInput.select();
 			} else if (resp.status === 503) {
 				setLoginError(t('errNotConfigured'));
+			} else if (resp.status === 403) {
+				setLoginError(t('errForbidden'));
 			} else {
-				setLoginError(t('errNetwork'));
+				const code = (resp.data && resp.data.error) ? resp.data.error : ('HTTP ' + resp.status);
+				setLoginError(t('errServer') + ' (' + code + ')');
 			}
 		} catch (e) {
 			setLoginError(t('errNetwork'));
@@ -703,8 +711,9 @@ body {
 
 	el.logoutBtn.addEventListener('click', async function() {
 		try {
-			await apiRequest('logout', 'POST', {});
+			await apiRequest('logout', 'POST', { csrf_token: csrfToken });
 		} catch (e) {}
+		csrfToken = '';
 		showLogin();
 		showToast(t('loggedOut'), 'ok');
 	});
@@ -726,10 +735,14 @@ body {
 				return;
 			}
 			if (resp.status === 200 && resp.data && resp.data.authenticated) {
+				csrfToken = resp.data.csrf_token || '';
 				showApp();
 				await loadClients();
-			} else {
+			} else if (resp.status === 200) {
 				showLogin();
+			} else {
+				const code = (resp.data && resp.data.error) ? resp.data.error : ('HTTP ' + resp.status);
+				showLogin(t('errServer') + ' (' + code + ')');
 			}
 		} catch (e) {
 			showLogin(t('errNetwork'));

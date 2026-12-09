@@ -33,27 +33,22 @@ get_lan_ipv4() {
 	printf '%s' "$ip"
 }
 
-get_lan_ipv6() {
-	local ip6=""
-	if command -v ubus >/dev/null 2>&1 && command -v jsonfilter >/dev/null 2>&1; then
-		ip6="$(ubus call network.interface.lan status 2>/dev/null | jsonfilter -e '@["ipv6-address"][0].address' 2>/dev/null)"
-	fi
-	printf '%s' "$ip6"
-}
-
 has_tls_support() {
 	[ -f /usr/lib/libustream-ssl.so ] || [ -f /lib/libustream-ssl.so ]
 }
 
 start_service() {
 	local enabled port listen_scope https cert key password_hash
-	local bind_flag lan_ip lan_ip6
+	local bind_flag lan_ip
 
 	[ -f /etc/config/wolplus ] && chmod 600 /etc/config/wolplus 2>/dev/null
 
 	config_load wolplus
 	config_get_bool enabled standalone enabled 0
-	[ "$enabled" -eq 1 ] || return 0
+	if [ "$enabled" -ne 1 ]; then
+		rm -rf "$RUN_DIR/sessions" 2>/dev/null
+		return 0
+	fi
 
 	config_get password_hash standalone password_hash ""
 	if ! is_valid_hash "$password_hash"; then
@@ -97,7 +92,6 @@ start_service() {
 			logger -t wolplus "Standalone service not started: unable to determine LAN IPv4 address"
 			return 1
 		fi
-		lan_ip6="$(get_lan_ipv6)"
 	fi
 
 	mkdir -p "$RUN_DIR/sessions" "$RUN_DIR/ratelimit"
@@ -123,9 +117,6 @@ start_service() {
 		fi
 	else
 		procd_append_param command "$bind_flag" "${lan_ip}:${port}"
-		if [ -n "$lan_ip6" ] && [ -f /proc/net/if_inet6 ]; then
-			procd_append_param command "$bind_flag" "[${lan_ip6}]:${port}"
-		fi
 	fi
 
 	procd_set_param respawn 3600 5 5
@@ -140,11 +131,6 @@ stop_service() {
 	if [ "$enabled" -ne 1 ]; then
 		rm -rf "$RUN_DIR/sessions" 2>/dev/null
 	fi
-}
-
-reload_service() {
-	stop
-	start
 }
 
 service_triggers() {

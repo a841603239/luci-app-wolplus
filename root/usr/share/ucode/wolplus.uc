@@ -12,9 +12,11 @@ export const RATELIMIT_DIR = '/tmp/wolplus_run/ratelimit';
 
 const CRYPT_ALPHABET = './0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 const HASH_RE = /^\$6\$([./0-9A-Za-z]{8,16})\$([./0-9A-Za-z]{86})$/;
-const MAC_RE = /^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$/;
-const IFACE_RE = /^[A-Za-z0-9_.:-]{1,32}$/;
+const MAC_RE = /^([0-9A-Fa-f]{1,2}:){5}[0-9A-Fa-f]{1,2}$/;
+const IFACE_RE = /^[A-Za-z0-9_.:@-]{1,32}$/;
 const SECTION_RE = /^[A-Za-z0-9_]{1,64}$/;
+export const MODE_0700 = 448;
+export const MODE_0600 = 384;
 
 export function shellquote(s) {
 	return "'" + replace('' + s, "'", "'\\''") + "'";
@@ -29,9 +31,9 @@ export function ensure_dir(path, mode) {
 }
 
 export function ensure_run_dirs() {
-	ensure_dir(RUN_DIR, 0o700);
-	ensure_dir(SESSIONS_DIR, 0o700);
-	ensure_dir(RATELIMIT_DIR, 0o700);
+	ensure_dir(RUN_DIR, MODE_0700);
+	ensure_dir(SESSIONS_DIR, MODE_0700);
+	ensure_dir(RATELIMIT_DIR, MODE_0700);
 }
 
 export function random_bytes(len) {
@@ -125,7 +127,7 @@ export function hash_password(password, salt) {
 	if (!f)
 		return null;
 
-	chmod(tmp_path, 0o600);
+	chmod(tmp_path, MODE_0600);
 	f.write(password + '\n');
 	f.close();
 
@@ -286,7 +288,7 @@ export function check_cert_files(cert, key) {
 }
 
 export function get_lan_ip() {
-	let fd = popen('/bin/ubus call network.interface.lan status 2>/dev/null', 'r');
+	let fd = popen('ubus call network.interface.lan status 2>/dev/null', 'r');
 	if (fd) {
 		let raw = fd.read('all') || '';
 		fd.close();
@@ -310,7 +312,7 @@ export function get_lan_ip() {
 }
 
 export function is_service_running() {
-	let fd = popen('/bin/ubus call service list \'{"name":"wolplus"}\' 2>/dev/null', 'r');
+	let fd = popen('ubus call service list \'{"name":"wolplus"}\' 2>/dev/null', 'r');
 	if (!fd)
 		return false;
 

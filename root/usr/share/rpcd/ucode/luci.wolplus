@@ -57,12 +57,12 @@ const methods = {
 			ctx.save('wolplus');
 			ctx.commit('wolplus');
 
-			chmod(wolplus.CONFIG_FILE, 0o600);
+			chmod(wolplus.CONFIG_FILE, wolplus.MODE_0600);
 			wolplus.clear_all_sessions();
 
 			let cfg = wolplus.get_standalone_config(ctx);
-			if (cfg.enabled) {
-				let fd = popen('/etc/init.d/wolplus reload 2>/dev/null', 'r');
+			if (cfg.enabled && !wolplus.is_service_running()) {
+				let fd = popen('/etc/init.d/wolplus reload </dev/null >/dev/null 2>&1', 'r');
 				if (fd) {
 					fd.read('all');
 					fd.close();

@@ -2,7 +2,7 @@
 
 'use strict';
 
-import { stdin, open, lsdir, unlink, chmod } from 'fs';
+import { stdin, fdopen, open, lsdir, unlink, chmod } from 'fs';
 import { cursor } from 'uci';
 import * as wolplus from 'wolplus';
 
@@ -14,16 +14,16 @@ const LOCK_DURATION = 600;
 const SESSION_COOKIE = 'wolplus_sid';
 
 const STATUS_TEXT = {
-	200: 'OK',
-	400: 'Bad Request',
-	401: 'Unauthorized',
-	403: 'Forbidden',
-	404: 'Not Found',
-	405: 'Method Not Allowed',
-	413: 'Payload Too Large',
-	429: 'Too Many Requests',
-	500: 'Internal Server Error',
-	503: 'Service Unavailable'
+	'200': 'OK',
+	'400': 'Bad Request',
+	'401': 'Unauthorized',
+	'403': 'Forbidden',
+	'404': 'Not Found',
+	'405': 'Method Not Allowed',
+	'413': 'Payload Too Large',
+	'429': 'Too Many Requests',
+	'500': 'Internal Server Error',
+	'503': 'Service Unavailable'
 };
 
 function is_https_request() {
@@ -35,7 +35,7 @@ function is_https_request() {
 }
 
 function send_json(code, payload, extra_headers) {
-	let status_msg = STATUS_TEXT[code] || 'Error';
+	let status_msg = STATUS_TEXT['' + code] || 'Error';
 	print('Status: ' + code + ' ' + status_msg + '\r\n');
 	print('Content-Type: application/json; charset=utf-8\r\n');
 	print('Cache-Control: no-store, no-cache, must-revalidate, private\r\n');
@@ -50,7 +50,7 @@ function send_json(code, payload, extra_headers) {
 	}
 
 	print('\r\n');
-	print(sprintf('%.J\n', payload));
+	print(sprintf('%J\n', payload));
 	exit(0);
 }
 
@@ -87,6 +87,8 @@ function get_cookie(name) {
 function make_cookie_header(value, max_age) {
 	let hdr = 'Set-Cookie: ' + SESSION_COOKIE + '=' + value +
 		'; Path=/; HttpOnly; SameSite=Strict; Max-Age=' + max_age;
+	if (max_age <= 0)
+		hdr += '; Expires=Thu, 01 Jan 1970 00:00:00 GMT';
 	if (is_https_request())
 		hdr += '; Secure';
 	return hdr;
@@ -99,8 +101,19 @@ function read_json_body() {
 	if (cl > MAX_BODY_SIZE)
 		send_json(413, { ok: false, error: 'payload_too_large' });
 
-	let raw = stdin.read(cl);
-	if (!raw || raw == '')
+	let in_stream = stdin || fdopen(0, 'r');
+	if (!in_stream)
+		return null;
+
+	let raw = '';
+	while (length(raw) < cl) {
+		let chunk = in_stream.read(cl - length(raw));
+		if (!chunk || length(chunk) == 0)
+			break;
+		raw += chunk;
+	}
+
+	if (raw == '')
 		return {};
 
 	try {
@@ -113,19 +126,9 @@ function read_json_body() {
 	}
 }
 
-function verify_csrf() {
-	if ((getenv('HTTP_X_REQUESTED_WITH') || '') != 'wolplus')
-		return false;
-
-	let origin = getenv('HTTP_ORIGIN') || '';
-	let host = getenv('HTTP_HOST') || '';
-	if (origin != '' && host != '') {
-		let m = match(origin, /^https?:\/\/([^\/]+)$/);
-		if (!m || lc(m[1]) != lc(host))
-			return false;
-	}
-
-	return true;
+function is_json_content_type() {
+	let ct = lc(getenv('CONTENT_TYPE') || '');
+	return match(ct, /^application\/json(\s*;|$)/) != null;
 }
 
 function get_client_ip() {
@@ -155,8 +158,8 @@ function write_json_file(path, obj) {
 	let f = open(path, 'w');
 	if (!f)
 		return false;
-	chmod(path, 0o600);
-	f.write(sprintf('%.J', obj));
+	chmod(path, wolplus.MODE_0600);
+	f.write(sprintf('%J', obj));
 	f.close();
 	return true;
 }
@@ -218,7 +221,7 @@ function cleanup_sessions(now) {
 	}
 
 	if (length(active) >= MAX_SESSIONS) {
-		sort(active, (a, b) => a.created - b.created);
+		sort(active, function(a, b) { return a.created - b.created; });
 		let to_drop = length(active) - MAX_SESSIONS + 1;
 		for (let i = 0; i < to_drop; i++)
 			unlink(active[i].path);
@@ -230,18 +233,20 @@ function create_session(ttl, now) {
 	cleanup_sessions(now);
 
 	let token = wolplus.random_hex(32);
-	if (!token)
+	let csrf = wolplus.random_hex(16);
+	if (!token || !csrf)
 		return null;
 
 	let rec = {
 		created: now,
-		expires: now + ttl
+		expires: now + ttl,
+		csrf: csrf
 	};
 
 	if (!write_json_file(wolplus.SESSIONS_DIR + '/' + token, rec))
 		return null;
 
-	return token;
+	return { sid: token, csrf: csrf };
 }
 
 function get_valid_session(now) {
@@ -251,7 +256,7 @@ function get_valid_session(now) {
 
 	let path = wolplus.SESSIONS_DIR + '/' + sid;
 	let rec = read_json_file(path);
-	if (!rec || !rec.expires || now >= rec.expires) {
+	if (!rec || !rec.expires || now >= rec.expires || !rec.csrf) {
 		unlink(path);
 		return null;
 	}
@@ -268,7 +273,7 @@ let cfg = wolplus.get_standalone_config(ctx);
 if (!cfg.enabled || !cfg.password_set)
 	send_json(503, { ok: false, error: 'service_not_configured' });
 
-if (method == 'POST' && !verify_csrf())
+if (method == 'POST' && !is_json_content_type())
 	send_json(403, { ok: false, error: 'csrf_rejected' });
 
 if (action == 'session') {
@@ -279,7 +284,8 @@ if (action == 'session') {
 	send_json(200, {
 		ok: true,
 		authenticated: sess != null,
-		expires_in: sess ? (sess.rec.expires - now) : 0
+		expires_in: sess ? (sess.rec.expires - now) : 0,
+		csrf_token: sess ? sess.rec.csrf : ''
 	});
 }
 
@@ -324,15 +330,16 @@ if (action == 'login') {
 	if (old_sess)
 		unlink(old_sess.path);
 
-	let token = create_session(cfg.session_ttl, now);
-	if (!token)
+	let sess = create_session(cfg.session_ttl, now);
+	if (!sess)
 		send_json(500, { ok: false, error: 'session_create_failed' });
 
 	send_json(200, {
 		ok: true,
 		authenticated: true,
-		expires_in: cfg.session_ttl
-	}, [ make_cookie_header(token, cfg.session_ttl) ]);
+		expires_in: cfg.session_ttl,
+		csrf_token: sess.csrf
+	}, [ make_cookie_header(sess.sid, cfg.session_ttl) ]);
 }
 
 if (action == 'logout') {
@@ -340,8 +347,12 @@ if (action == 'logout') {
 		send_json(405, { ok: false, error: 'method_not_allowed' });
 
 	let sess = get_valid_session(now);
-	if (sess)
+	if (sess) {
+		let body = read_json_body();
+		if (!body || type(body.csrf_token) != 'string' || !wolplus.constant_time_equal(body.csrf_token, sess.rec.csrf))
+			send_json(403, { ok: false, error: 'csrf_rejected' });
 		unlink(sess.path);
+	}
 
 	send_json(200, { ok: true, authenticated: false }, [ make_cookie_header('', 0) ]);
 }
@@ -367,7 +378,10 @@ if (action == 'awake') {
 		send_json(401, { ok: false, error: 'unauthorized' });
 
 	let body = read_json_body();
-	if (!body || type(body.section) != 'string')
+	if (!body || type(body.csrf_token) != 'string' || !wolplus.constant_time_equal(body.csrf_token, sess.rec.csrf))
+		send_json(403, { ok: false, error: 'csrf_rejected' });
+
+	if (type(body.section) != 'string')
 		send_json(400, { ok: false, error: 'invalid_section' });
 
 	let res = wolplus.awake_section(body.section);
