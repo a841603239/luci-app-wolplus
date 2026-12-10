@@ -24,13 +24,8 @@ const methods = {
 				enabled: cfg.enabled,
 				port: cfg.port,
 				listen_scope: cfg.listen_scope,
-				https: cfg.https,
-				cert: cfg.cert,
-				key: cfg.key,
 				session_ttl: cfg.session_ttl,
 				password_set: cfg.password_set,
-				tls_lib_available: wolplus.check_tls_lib(),
-				cert_exists: wolplus.check_cert_files(cfg.cert, cfg.key),
 				lan_ip: wolplus.get_lan_ip(),
 				running: wolplus.is_service_running()
 			};

@@ -7,7 +7,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-app-wolplus
 PKG_VERSION:=1.3
-PKG_RELEASE:=4
+PKG_RELEASE:=6
 PKG_LICENSE:=Apache-2.0
 PKG_MAINTAINER:=sundaqiang
 
@@ -32,14 +32,21 @@ if ! uci -q get wolplus.standalone >/dev/null 2>&1; then
 	uci -q set wolplus.standalone.enabled='0'
 	uci -q set wolplus.standalone.port='8099'
 	uci -q set wolplus.standalone.listen_scope='lan'
-	uci -q set wolplus.standalone.https='0'
-	uci -q set wolplus.standalone.cert='/etc/uhttpd.crt'
-	uci -q set wolplus.standalone.key='/etc/uhttpd.key'
-	uci -q set wolplus.standalone.session_ttl='3600'
+	uci -q set wolplus.standalone.session_ttl='300'
+	uci -q commit wolplus
+else
+	uci -q delete wolplus.standalone.https
+	uci -q delete wolplus.standalone.cert
+	uci -q delete wolplus.standalone.key
+	case "$$(uci -q get wolplus.standalone.session_ttl)" in
+		60|300|900|1800|3600|21600) ;;
+		*) uci -q set wolplus.standalone.session_ttl='300' ;;
+	esac
 	uci -q commit wolplus
 fi
 chmod 0600 /etc/config/wolplus 2>/dev/null
 
+rm -f /www/luci-static/resources/view/wolplus.js 2>/dev/null
 rm -f /tmp/luci-indexcache.*
 rm -rf /tmp/luci-modulecache/
 

@@ -20,7 +20,7 @@
 - 🎛️ **指定网卡** —— 多网卡机器可指定从哪块网卡发唤醒包
 - ⚡ **一键唤醒** —— 点一下按钮就发包
 - 🌐 **独立端口免登 OpenWrt 唤醒** —— 可选开启独立端口，仅允许“查看已配置主机 + 一键唤醒”，支持手机端和深色模式
-- 🔐 **独立访问密码与安全防护** —— 密码采用随机盐 + SHA-512 慢哈希（`$6$`）存储于 `/etc/config/wolplus`（权限 `0600`），配合 `HttpOnly`/`SameSite=Strict` 随机 Session、CSRF 校验、IP 级防爆破锁定，以及可选 HTTPS 支持
+- 🔐 **独立访问密码与安全防护** —— 密码采用随机盐 + SHA-512 慢哈希（`$6$`）存储于 `/etc/config/wolplus`（权限 `0600`），配合 `HttpOnly`/`SameSite=Strict` 随机 Session、CSRF Token 校验及 IP 级防爆破锁定
 - 🌏 **中文界面** —— 自带翻译
 - 🔧 **适配 OpenWrt 24.10** —— ucode 后端 + 新版 LuCI JS 前端
 

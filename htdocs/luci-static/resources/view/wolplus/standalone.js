@@ -4,22 +4,8 @@
 'require uci';
 'require rpc';
 'require ui';
-'require tools.widgets as widgets';
 
 return view.extend({
-	callHostHints: rpc.declare({
-		object: 'luci-rpc',
-		method: 'getHostHints',
-		expect: { '': {} }
-	}),
-
-	callAwake: rpc.declare({
-		object: 'luci.wolplus',
-		method: 'awake',
-		params: ['section'],
-		expect: {}
-	}),
-
 	callStatus: rpc.declare({
 		object: 'luci.wolplus',
 		method: 'status',
@@ -42,7 +28,6 @@ return view.extend({
 	load() {
 		return Promise.all([
 			uci.load('wolplus'),
-			L.resolveDefault(this.callHostHints(), {}),
 			L.resolveDefault(this.callStatus(), {})
 		]);
 	},
@@ -65,37 +50,31 @@ return view.extend({
 		nodes.push(E('div', { 'style': 'margin-bottom:6px;' }, [ runBadge, pwBadge ]));
 
 		if (running && st.port) {
-			const proto = st.https ? 'https' : 'http';
 			let host = (st.listen_scope === 'all')
 				? (window.location.hostname || st.lan_ip)
 				: (st.lan_ip || window.location.hostname);
 			if (host && host.indexOf(':') >= 0 && host.charAt(0) !== '[')
 				host = '[' + host + ']';
-			const url = '%s://%s:%d'.format(proto, host, st.port);
+			const url = 'http://%s:%d'.format(host, st.port);
 			nodes.push(E('div', {}, [
 				_('Access URL') + ': ',
 				E('a', {
 					'href': url,
 					'target': '_blank',
-					'rel': 'noopener noreferrer'
-				}, url)
+					'rel': 'noopener noreferrer',
+					'style': 'font-weight:600;'
+				}, url + ' ↗')
 			]));
 		} else if (st.enabled && !pwSet) {
 			nodes.push(E('div', { 'style': 'color:#b45309;' },
 				_('Standalone service is enabled, but will not start until an access password is set.')));
-		} else if (st.enabled && st.https && (!st.tls_lib_available || !st.cert_exists)) {
-			nodes.push(E('div', { 'style': 'color:#dc2626;' },
-				!st.tls_lib_available
-					? _('HTTPS is enabled, but no TLS library (libustream-*) is installed.')
-					: _('HTTPS is enabled, but the certificate or private key file does not exist.')));
 		}
 
 		return E('div', { 'id': 'wolplus-standalone-status' }, nodes);
 	},
 
 	render(loadResults) {
-		const hosts = loadResults[1] || {};
-		const st = loadResults[2] || {};
+		const st = loadResults[1] || {};
 		this.standaloneStatus = st;
 
 		if (st.enabled && st.password_set && !st.running) {
@@ -107,72 +86,64 @@ return view.extend({
 		if (!uci.get('wolplus', 'standalone'))
 			uci.add('wolplus', 'standalone', 'standalone');
 
-		let m, s, o;
+		let m, ss, o;
 
 		m = new form.Map('wolplus', _('Wake on LAN +'),
-			_('Wake on LAN is a mechanism to remotely boot computers in the local network.') +
-			'<br/><br/><a href="https://github.com/sundaqiang/openwrt-packages" target="_blank">Powered by sundaqiang</a>');
+			_('Expose a dedicated lightweight port to view configured hosts and send Wake-on-LAN packets without logging into OpenWrt. Editing hosts and settings remains restricted to LuCI.'));
 		this.map = m;
 
-		/* Section 1: Host Clients */
-		s = m.section(form.GridSection, 'macclient', _('Host Clients'));
-		s.anonymous = true;
-		s.addremove = true;
-		s.sortable = true;
-		s.nodescriptions = true;
-
-		o = s.option(form.Value, 'name', _('Name'));
-		o.rmempty = false;
-		o.datatype = 'string';
-
-		o = s.option(form.Value, 'macaddr', _('MAC Address'));
-		o.rmempty = false;
-		o.datatype = 'macaddr';
-		L.sortedKeys(hosts).forEach(function(mac) {
-			const hint = hosts[mac].name ||
-				L.toArray(hosts[mac].ipaddrs || hosts[mac].ipv4)[0] ||
-				L.toArray(hosts[mac].ip6addrs || hosts[mac].ipv6)[0];
-			o.value(mac, hint ? '%s (%s)'.format(mac, hint) : mac);
-		});
-
-		o = s.option(widgets.DeviceSelect, 'maceth', _('Network Interface'));
-		o.rmempty = false;
-		o.noaliases = true;
-		o.noinactive = true;
-
-		const gridSection = s;
-
-		s.renderRowActions = L.bind(function(section_id) {
-			const defaultButtons = form.GridSection.prototype.renderRowActions.call(gridSection, section_id, _('Edit'));
-
-			const awakeButton = E('button', {
-				'class': 'cbi-button cbi-button-action',
-				'click': ui.createHandlerFn(this, function() {
-					return this.handleAwake(section_id);
-				})
-			}, _('Awake'));
-
-			const buttonContainer = defaultButtons.querySelector('div');
-			if (buttonContainer)
-				buttonContainer.insertBefore(awakeButton, buttonContainer.firstChild);
-
-			return defaultButtons;
-		}, this);
-
-		/* Section 2: Standalone Web Access */
-		const ss = m.section(form.NamedSection, 'standalone', 'standalone', _('Standalone Web Access'),
-			_('Expose a dedicated lightweight port to view configured hosts and send Wake-on-LAN packets without logging into OpenWrt. Editing hosts and settings remains restricted to LuCI.'));
+		ss = m.section(form.NamedSection, 'standalone', 'standalone', _('Standalone Web Access'));
 		ss.addremove = false;
 
+		/* 1. Service Status */
 		o = ss.option(form.DummyValue, '_status', _('Service Status'));
 		o.rawhtml = false;
-		o.cfgvalue = L.bind(function() {
-			return '';
-		}, this);
+		o.cfgvalue = function() { return ''; };
 		o.renderWidget = L.bind(function() {
 			return this.buildStatusElement(this.standaloneStatus);
 		}, this);
 
+		/* 2. Enable Standalone Port */
+		const enabledOpt = ss.option(form.Flag, 'enabled', _('Enable Standalone Port'),
+			_('Starts an isolated web service on the configured port. Requires an access password to be set first.'));
+		enabledOpt.default = '0';
+		enabledOpt.rmempty = false;
+		enabledOpt.validate = L.bind(function(section_id, value) {
+			if (value === '1') {
+				const pendingPw = this.newPwOpt ? (this.newPwOpt.formvalue(section_id) || '') : '';
+				if (!this.standaloneStatus.password_set && !pendingPw)
+					return _('Please set an access password before enabling the standalone service.');
+			}
+			return true;
+		}, this);
+		this.enabledOpt = enabledOpt;
+
+		/* 3. Listen Port */
+		o = ss.option(form.Value, 'port', _('Listen Port'),
+			_('TCP port for standalone access (1024-65535). Avoid ports already used by other services.'));
+		o.default = '8099';
+		o.datatype = 'range(1024,65535)';
+		o.rmempty = false;
+
+		/* 4. Listen Scope */
+		o = ss.option(form.ListValue, 'listen_scope', _('Listen Scope'),
+			_('Restricting to LAN is recommended for safety. OpenWrt firewall blocks WAN access by default unless explicitly opened.'));
+		o.value('lan', _('LAN only (Recommended)'));
+		o.value('all', _('All interfaces (0.0.0.0)'));
+		o.default = 'lan';
+
+		/* 5. Session Timeout */
+		o = ss.option(form.ListValue, 'session_ttl', _('Session Timeout'),
+			_('How long a standalone browser login session remains valid.'));
+		o.value('60', _('1 minute'));
+		o.value('300', _('5 minutes'));
+		o.value('900', _('15 minutes'));
+		o.value('1800', _('30 minutes'));
+		o.value('3600', _('1 hour'));
+		o.value('21600', _('6 hours'));
+		o.default = '300';
+
+		/* 6. Access Password */
 		const newPwOpt = ss.option(form.Value, '_new_password', _('Access Password'),
 			_('Stored securely in /etc/config/wolplus as a salted SHA-512 hash (never plaintext). Leave blank to keep the current password.'));
 		newPwOpt.password = true;
@@ -183,7 +154,24 @@ return view.extend({
 		newPwOpt.cfgvalue = function() { return ''; };
 		newPwOpt.write = function() {};
 		newPwOpt.remove = function() {};
-		newPwOpt.validate = function(section_id, value) {
+		newPwOpt.validate = L.bind(function(section_id, value) {
+			if (!this._revalidating) {
+				this._revalidating = true;
+				try {
+					if (this.enabledOpt) {
+						const enEl = this.enabledOpt.getUIElement(section_id);
+						if (enEl && typeof enEl.triggerValidation === 'function')
+							enEl.triggerValidation();
+					}
+					if (this.confirmPwOpt) {
+						const cfEl = this.confirmPwOpt.getUIElement(section_id);
+						if (cfEl && typeof cfEl.triggerValidation === 'function')
+							cfEl.triggerValidation();
+					}
+				} finally {
+					this._revalidating = false;
+				}
+			}
 			if (!value)
 				return true;
 			if (value.length < 6)
@@ -193,9 +181,10 @@ return view.extend({
 			if (/[\r\n\x00]/.test(value))
 				return _('Password contains invalid characters.');
 			return true;
-		};
+		}, this);
 		this.newPwOpt = newPwOpt;
 
+		/* 7. Confirm Password */
 		const confirmPwOpt = ss.option(form.Value, '_confirm_password', _('Confirm Password'));
 		confirmPwOpt.password = true;
 		confirmPwOpt.rmempty = true;
@@ -203,74 +192,17 @@ return view.extend({
 		confirmPwOpt.cfgvalue = function() { return ''; };
 		confirmPwOpt.write = function() {};
 		confirmPwOpt.remove = function() {};
-		confirmPwOpt.validate = function(section_id, value) {
-			const pw = newPwOpt.formvalue(section_id) || '';
+		confirmPwOpt.validate = L.bind(function(section_id, value) {
+			const pw = this.newPwOpt ? (this.newPwOpt.formvalue(section_id) || '') : '';
 			if (!pw && !value)
 				return true;
 			if (pw !== (value || ''))
 				return _('Passwords do not match.');
 			return true;
-		};
+		}, this);
 		this.confirmPwOpt = confirmPwOpt;
 
-		o = ss.option(form.Flag, 'enabled', _('Enable Standalone Port'),
-			_('Starts an isolated web service on the configured port. Requires an access password to be set first.'));
-		o.default = '0';
-		o.rmempty = false;
-		o.validate = L.bind(function(section_id, value) {
-			if (value === '1') {
-				const pendingPw = this.newPwOpt.formvalue(section_id) || '';
-				if (!this.standaloneStatus.password_set && !pendingPw)
-					return _('Please set an access password before enabling the standalone service.');
-			}
-			return true;
-		}, this);
-
-		o = ss.option(form.Value, 'port', _('Listen Port'),
-			_('TCP port for standalone access (1024-65535). Avoid ports already used by other services.'));
-		o.default = '8099';
-		o.datatype = 'range(1024,65535)';
-		o.rmempty = false;
-
-		o = ss.option(form.ListValue, 'listen_scope', _('Listen Scope'),
-			_('Restricting to LAN is recommended for safety. OpenWrt firewall blocks WAN access by default unless explicitly opened.'));
-		o.value('lan', _('LAN only (Recommended)'));
-		o.value('all', _('All interfaces (0.0.0.0)'));
-		o.default = 'lan';
-
-		o = ss.option(form.ListValue, 'session_ttl', _('Session Timeout'),
-			_('How long a standalone browser login session remains valid.'));
-		o.value('1800', _('30 minutes'));
-		o.value('3600', _('1 hour'));
-		o.value('21600', _('6 hours'));
-		o.value('86400', _('24 hours'));
-		o.value('604800', _('7 days'));
-		o.default = '3600';
-
-		o = ss.option(form.Flag, 'https', _('Enable HTTPS'),
-			_('Keep disabled (HTTP) for LAN-only use or behind a reverse proxy. Enable HTTPS if exposing this port directly to the internet.'));
-		o.default = '0';
-		o.rmempty = false;
-		o.validate = L.bind(function(section_id, value) {
-			if (value === '1' && !this.standaloneStatus.tls_lib_available)
-				return _('Cannot enable HTTPS: no TLS library (libustream-*) is installed on this router.');
-			return true;
-		}, this);
-
-		o = ss.option(form.Value, 'cert', _('HTTPS Certificate'),
-			_('Path to PEM certificate file (defaults to OpenWrt uHTTPd certificate).'));
-		o.depends('https', '1');
-		o.default = '/etc/uhttpd.crt';
-		o.placeholder = '/etc/uhttpd.crt';
-		o.rmempty = false;
-
-		o = ss.option(form.Value, 'key', _('HTTPS Private Key'),
-			_('Path to PEM private key file (defaults to OpenWrt uHTTPd private key).'));
-		o.depends('https', '1');
-		o.default = '/etc/uhttpd.key';
-		o.placeholder = '/etc/uhttpd.key';
-		o.rmempty = false;
-
+		/* 8. Active Sessions */
 		o = ss.option(form.Button, '_clear_sessions', _('Active Sessions'),
 			_('Force sign-out all currently logged-in browsers on the standalone port.'));
 		o.inputtitle = _('Clear All Sessions');
@@ -340,44 +272,5 @@ return view.extend({
 		}, this)).then(L.bind(function() {
 			return this.map.save();
 		}, this));
-	},
-
-	handleAwake(section_id) {
-		const name = uci.get('wolplus', section_id, 'name');
-		const mac = uci.get('wolplus', section_id, 'macaddr');
-
-		return this.callAwake(section_id).then(function(res) {
-			const raw = (res && res.data) ? res.data : '';
-			const ok = (res && typeof res.ok === 'boolean') ? res.ok : !/error|fail|not found|missing/i.test(raw);
-
-			if (ok) {
-				ui.addTimeLimitedNotification(null,
-					E('p', {}, _('Woke up successfully') + ': ' + (name || mac || section_id)),
-					3000, 'info');
-			} else {
-				ui.showModal(_('Wake up failed'), [
-					E('p', {}, (name || mac || section_id)),
-					E('pre', {
-						'style': 'white-space: pre-wrap; word-break: break-all; max-height: 240px; overflow: auto;'
-					}, raw),
-					E('div', { 'class': 'right' }, [
-						E('button', {
-							'class': 'btn cbi-button',
-							'click': ui.hideModal
-						}, _('Close'))
-					])
-				]);
-			}
-		}).catch(function(err) {
-			ui.showModal(_('Wake up failed'), [
-				E('p', {}, String(err)),
-				E('div', { 'class': 'right' }, [
-					E('button', {
-						'class': 'btn cbi-button',
-						'click': ui.hideModal
-					}, _('Close'))
-				])
-			]);
-		});
 	}
 });

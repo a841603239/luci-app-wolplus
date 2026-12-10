@@ -3,12 +3,29 @@
 		"title": "Wake on LAN +",
 		"order": 95,
 		"action": {
-			"type": "view",
-			"path": "wolplus"
+			"type": "firstchild"
 		},
 		"depends": {
 			"acl": [ "luci-app-wolplus" ],
 			"fs": { "/etc/config/wolplus": "file" }
+		}
+	},
+
+	"admin/services/wolplus/hosts": {
+		"title": "Host Clients",
+		"order": 10,
+		"action": {
+			"type": "view",
+			"path": "wolplus/hosts"
+		}
+	},
+
+	"admin/services/wolplus/standalone": {
+		"title": "Standalone Web Access",
+		"order": 20,
+		"action": {
+			"type": "view",
+			"path": "wolplus/standalone"
 		}
 	}
 }

@@ -33,13 +33,8 @@ get_lan_ipv4() {
 	printf '%s' "$ip"
 }
 
-has_tls_support() {
-	[ -f /usr/lib/libustream-ssl.so ] || [ -f /lib/libustream-ssl.so ]
-}
-
 start_service() {
-	local enabled port listen_scope https cert key password_hash
-	local bind_flag lan_ip
+	local enabled port listen_scope password_hash lan_ip
 
 	[ -f /etc/config/wolplus ] && chmod 600 /etc/config/wolplus 2>/dev/null
 
@@ -68,23 +63,6 @@ start_service() {
 	fi
 
 	config_get listen_scope standalone listen_scope "lan"
-	config_get_bool https standalone https 0
-	config_get cert standalone cert "/etc/uhttpd.crt"
-	config_get key standalone key "/etc/uhttpd.key"
-
-	if [ "$https" -eq 1 ]; then
-		if ! has_tls_support; then
-			logger -t wolplus "Standalone service not started: HTTPS enabled but libustream-ssl is not installed"
-			return 1
-		fi
-		if [ ! -r "$cert" ] || [ ! -r "$key" ]; then
-			logger -t wolplus "Standalone service not started: HTTPS certificate or key missing ($cert, $key)"
-			return 1
-		fi
-		bind_flag="-s"
-	else
-		bind_flag="-p"
-	fi
 
 	if [ "$listen_scope" != "all" ]; then
 		lan_ip="$(get_lan_ipv4)"
@@ -106,17 +84,13 @@ start_service() {
 		-T 30 \
 		-t 30
 
-	if [ "$https" -eq 1 ]; then
-		procd_append_param command -C "$cert" -K "$key"
-	fi
-
 	if [ "$listen_scope" = "all" ]; then
-		procd_append_param command "$bind_flag" "0.0.0.0:$port"
+		procd_append_param command -p "0.0.0.0:$port"
 		if [ -f /proc/net/if_inet6 ]; then
-			procd_append_param command "$bind_flag" "[::]:$port"
+			procd_append_param command -p "[::]:$port"
 		fi
 	else
-		procd_append_param command "$bind_flag" "${lan_ip}:${port}"
+		procd_append_param command -p "${lan_ip}:${port}"
 	fi
 
 	procd_set_param respawn 3600 5 5

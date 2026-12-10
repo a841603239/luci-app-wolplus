@@ -252,12 +252,10 @@ export function get_standalone_config(ctx) {
 	if (listen_scope != 'lan' && listen_scope != 'all')
 		listen_scope = 'lan';
 
-	let https = c.get('wolplus', 'standalone', 'https') == '1';
-	let cert = c.get('wolplus', 'standalone', 'cert') || '/etc/uhttpd.crt';
-	let key = c.get('wolplus', 'standalone', 'key') || '/etc/uhttpd.key';
-	let session_ttl = +(c.get('wolplus', 'standalone', 'session_ttl') || 3600);
-	if (session_ttl < 300 || session_ttl > 604800)
-		session_ttl = 3600;
+	let session_ttl = +(c.get('wolplus', 'standalone', 'session_ttl') || 300);
+	if (session_ttl != 60 && session_ttl != 300 && session_ttl != 900 &&
+		session_ttl != 1800 && session_ttl != 3600 && session_ttl != 21600)
+		session_ttl = 300;
 
 	let password_hash = c.get('wolplus', 'standalone', 'password_hash') || '';
 
@@ -265,26 +263,10 @@ export function get_standalone_config(ctx) {
 		enabled: enabled,
 		port: port,
 		listen_scope: listen_scope,
-		https: https,
-		cert: cert,
-		key: key,
 		session_ttl: session_ttl,
 		password_hash: password_hash,
 		password_set: is_valid_hash(password_hash)
 	};
-}
-
-export function check_tls_lib() {
-	return stat('/usr/lib/libustream-ssl.so') != null ||
-		stat('/lib/libustream-ssl.so') != null;
-}
-
-export function check_cert_files(cert, key) {
-	if (!cert || !key)
-		return false;
-	let sc = stat(cert);
-	let sk = stat(key);
-	return sc != null && sc.type == 'file' && sk != null && sk.type == 'file';
 }
 
 export function get_lan_ip() {

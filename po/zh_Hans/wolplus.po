@@ -2,8 +2,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: luci-app-wolplus\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 00:00+0800\n"
-"PO-Revision-Date: 2026-12-09 00:00+0800\n"
+"POT-Creation-Date: 2026-12-10 00:00+0800\n"
+"PO-Revision-Date: 2026-12-10 00:00+0800\n"
 "Last-Translator: sundaqiang\n"
 "Language-Team: Chinese (Simplified)\n"
 "Language: zh_Hans\n"
@@ -60,14 +60,11 @@ msgstr "未设置密码"
 msgid "Access URL"
 msgstr "访问地址"
 
+msgid "Standalone Portal Running"
+msgstr "独立唤醒端口运行中"
+
 msgid "Standalone service is enabled, but will not start until an access password is set."
 msgstr "独立访问服务已启用，但尚未设置访问密码，服务不会启动。"
-
-msgid "HTTPS is enabled, but no TLS library (libustream-*) is installed."
-msgstr "已启用 HTTPS，但系统未安装 TLS 库（libustream-*）。"
-
-msgid "HTTPS is enabled, but the certificate or private key file does not exist."
-msgstr "已启用 HTTPS，但证书或私钥文件不存在。"
 
 msgid "Standalone Web Access"
 msgstr "独立端口访问"
@@ -141,6 +138,15 @@ msgstr "会话有效期"
 msgid "How long a standalone browser login session remains valid."
 msgstr "独立端口登录后会话保持有效的时长。"
 
+msgid "1 minute"
+msgstr "1 分钟"
+
+msgid "5 minutes"
+msgstr "5 分钟"
+
+msgid "15 minutes"
+msgstr "15 分钟"
+
 msgid "30 minutes"
 msgstr "30 分钟"
 
@@ -149,33 +155,6 @@ msgstr "1 小时"
 
 msgid "6 hours"
 msgstr "6 小时"
-
-msgid "24 hours"
-msgstr "24 小时"
-
-msgid "7 days"
-msgstr "7 天"
-
-msgid "Enable HTTPS"
-msgstr "启用 HTTPS"
-
-msgid "Keep disabled (HTTP) for LAN-only use or behind a reverse proxy. Enable HTTPS if exposing this port directly to the internet."
-msgstr "仅内网使用或配合反向代理时建议保持关闭（HTTP）；如需直接将端口映射到公网访问，请开启 HTTPS。"
-
-msgid "Cannot enable HTTPS: no TLS library (libustream-*) is installed on this router."
-msgstr "无法启用 HTTPS：路由器未安装 TLS 库（libustream-*）。"
-
-msgid "HTTPS Certificate"
-msgstr "HTTPS 证书路径"
-
-msgid "Path to PEM certificate file (defaults to OpenWrt uHTTPd certificate)."
-msgstr "PEM 格式证书文件路径（默认复用 OpenWrt uHTTPd 证书）。"
-
-msgid "HTTPS Private Key"
-msgstr "HTTPS 私钥路径"
-
-msgid "Path to PEM private key file (defaults to OpenWrt uHTTPd private key)."
-msgstr "PEM 格式私钥文件路径（默认复用 OpenWrt uHTTPd 私钥）。"
 
 msgid "Active Sessions"
 msgstr "登录会话管理"

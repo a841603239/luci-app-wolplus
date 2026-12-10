@@ -26,14 +26,6 @@ const STATUS_TEXT = {
 	'503': 'Service Unavailable'
 };
 
-function is_https_request() {
-	let https_env = lc(getenv('HTTPS') || '');
-	if (https_env == 'on' || https_env == '1')
-		return true;
-	let fwd = lc(getenv('HTTP_X_FORWARDED_PROTO') || '');
-	return fwd == 'https';
-}
-
 function send_json(code, payload, extra_headers) {
 	let status_msg = STATUS_TEXT['' + code] || 'Error';
 	print('Status: ' + code + ' ' + status_msg + '\r\n');
@@ -89,8 +81,6 @@ function make_cookie_header(value, max_age) {
 		'; Path=/; HttpOnly; SameSite=Strict; Max-Age=' + max_age;
 	if (max_age <= 0)
 		hdr += '; Expires=Thu, 01 Jan 1970 00:00:00 GMT';
-	if (is_https_request())
-		hdr += '; Secure';
 	return hdr;
 }
 
