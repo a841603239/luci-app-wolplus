@@ -66,7 +66,8 @@ return view.extend({
 		const st = loadResults[2] || {};
 		let m, s, o;
 
-		m = new form.Map('wolplus', _('Wake on LAN +'));
+		m = new form.Map('wolplus', _('Wake on LAN +'),
+			_('Manage devices on your local network and send Wake-on-LAN magic packets with one click.'));
 
 		s = m.section(form.GridSection, 'macclient', _('Host Clients'));
 		s.anonymous = true;

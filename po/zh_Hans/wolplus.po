@@ -15,6 +15,9 @@ msgstr ""
 msgid "Wake on LAN +"
 msgstr "网络唤醒++"
 
+msgid "Manage devices on your local network and send Wake-on-LAN magic packets with one click."
+msgstr "管理局域网内的待唤醒设备，支持一键发送网络唤醒包（Wake on LAN）。"
+
 msgid "Host Clients"
 msgstr "设备列表"
 
