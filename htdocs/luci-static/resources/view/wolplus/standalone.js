@@ -50,9 +50,7 @@ return view.extend({
 		nodes.push(E('div', { 'style': 'margin-bottom:6px;' }, [ runBadge, pwBadge ]));
 
 		if (running && st.port) {
-			let host = (st.listen_scope === 'all')
-				? (window.location.hostname || st.lan_ip)
-				: (st.lan_ip || window.location.hostname);
+			let host = st.lan_ip || window.location.hostname;
 			if (host && host.indexOf(':') >= 0 && host.charAt(0) !== '[')
 				host = '[' + host + ']';
 			const url = 'http://%s:%d'.format(host, st.port);

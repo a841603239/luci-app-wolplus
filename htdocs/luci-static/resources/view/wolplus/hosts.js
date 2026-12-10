@@ -38,16 +38,14 @@ return view.extend({
 		if (!st || !st.running || !st.port)
 			return null;
 
-		let host = (st.listen_scope === 'all')
-			? (window.location.hostname || st.lan_ip)
-			: (st.lan_ip || window.location.hostname);
+		let host = st.lan_ip || window.location.hostname;
 		if (host && host.indexOf(':') >= 0 && host.charAt(0) !== '[')
 			host = '[' + host + ']';
 
 		const url = 'http://%s:%d'.format(host, st.port);
 
 		return E('div', {
-			'style': 'margin-top:10px;display:inline-flex;align-items:center;flex-wrap:wrap;gap:8px;' +
+			'style': 'display:inline-flex;align-items:center;flex-wrap:wrap;gap:8px;' +
 				'padding:6px 12px;border-radius:6px;background:rgba(37,99,235,0.08);font-size:13px;'
 		}, [
 			E('span', {
@@ -68,9 +66,7 @@ return view.extend({
 		const st = loadResults[2] || {};
 		let m, s, o;
 
-		m = new form.Map('wolplus', _('Wake on LAN +'),
-			_('Wake on LAN is a mechanism to remotely boot computers in the local network.') +
-			'<br/><a href="https://github.com/sundaqiang/openwrt-packages" target="_blank">Powered by sundaqiang</a>');
+		m = new form.Map('wolplus', _('Wake on LAN +'));
 
 		s = m.section(form.GridSection, 'macclient', _('Host Clients'));
 		s.anonymous = true;
@@ -120,11 +116,12 @@ return view.extend({
 
 		return m.render().then(function(mapEl) {
 			if (shortcutEl && mapEl) {
-				const descr = mapEl.querySelector('.cbi-map-descr');
-				if (descr)
-					descr.appendChild(E('div', {}, [ shortcutEl ]));
+				const wrap = E('div', { 'style': 'margin:4px 0 14px 0;' }, [ shortcutEl ]);
+				const firstSection = mapEl.querySelector('.cbi-section');
+				if (firstSection)
+					mapEl.insertBefore(wrap, firstSection);
 				else
-					mapEl.insertBefore(shortcutEl, mapEl.firstChild);
+					mapEl.appendChild(wrap);
 			}
 			return mapEl;
 		});

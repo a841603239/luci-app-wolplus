@@ -15,9 +15,6 @@ msgstr ""
 msgid "Wake on LAN +"
 msgstr "网络唤醒++"
 
-msgid "Wake on LAN is a mechanism to remotely boot computers in the local network."
-msgstr "网络唤醒是一种远程启动局域网内计算机的机制。"
-
 msgid "Host Clients"
 msgstr "设备列表"
 
