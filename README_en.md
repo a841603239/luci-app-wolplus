@@ -11,10 +11,10 @@ Adapted from **[@sundaqiang](https://github.com/sundaqiang/openwrt-packages/tree
 ## Features
 
 - **Clean Two-Tab LuCI UI** — Native top tabs separating **Host Clients** and **Standalone Web Access**.
-- **Host Management** — Add/edit/remove hosts, drag-and-drop sorting, LAN MAC address autocomplete, interface selection, and one-click Wake-on-LAN.
+- **Host Management** — Add/edit/remove hosts, drag-and-drop sorting, LAN MAC address autocomplete, interface selection, one-click Wake-on-LAN, and **manual on-demand online status check** (zero background polling).
 - **Standalone Wake Portal (No OpenWrt Login Required)**:
   - Runs as an isolated `procd`-managed `uhttpd` instance without modifying `/etc/config/uhttpd`.
-  - Strictly **view + wake only** (editing hosts and settings stays restricted to LuCI).
+  - Strictly **view + wake + manual status check only** (editing hosts and settings stays restricted to LuCI).
   - Mobile-friendly, dark-mode-aware, zero-external-CDN static UI with EN/ZH toggle.
 - **Security Hardening**:
   - Independent access password stored in `/etc/config/wolplus` (`0600` permissions) as a salted SHA-512-crypt (`$6$`) hash via `openssl`, verified with constant-time comparison (never stored or echoed in plaintext).

@@ -173,3 +173,36 @@ msgstr "更新访问密码失败。"
 
 msgid "Access password updated successfully."
 msgstr "独立访问密码已更新。"
+
+msgid "Check Online Status"
+msgstr "查询设备在线状态"
+
+msgid "Online"
+msgstr "在线"
+
+msgid "Offline"
+msgstr "离线"
+
+msgid "Device is online"
+msgstr "设备在线"
+
+msgid "Device is offline"
+msgstr "设备离线"
+
+msgid "Device appears offline (no IP found in ARP/DHCP)"
+msgstr "未检测到设备在线（ARP/DHCP 中未找到对应 IP）"
+
+msgid "Please Save & Apply first before checking status."
+msgstr "请先点击“保存并应用”后再查询设备在线状态。"
+
+msgid "Status check failed"
+msgstr "查询在线状态失败"
+
+msgid "IPv4 Address (Optional)"
+msgstr "IPv4 地址（可选）"
+
+msgid "Optional. Specify the device IPv4 address if it uses a static IP not present in DHCP or ARP tables."
+msgstr "可选。若设备使用静态 IP 且不在路由器 DHCP 或 ARP 表中，可在此填写以便准确查询在线状态。"
+
+msgid "Auto-detect via ARP / DHCP"
+msgstr "留空自动通过 ARP / DHCP 识别"

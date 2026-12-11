@@ -248,6 +248,35 @@ body {
 	font-size: 12px;
 	font-weight: 500;
 }
+.client-actions {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	flex-shrink: 0;
+}
+.status-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	padding: 2px 8px;
+	border-radius: 999px;
+	font-size: 12px;
+	font-weight: 600;
+}
+.status-pill.online {
+	background: var(--success-soft);
+	color: var(--success);
+}
+.status-pill.offline {
+	background: rgba(148, 163, 184, 0.16);
+	color: var(--muted);
+}
+.status-dot {
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: currentColor;
+}
 .empty {
 	text-align: center;
 	padding: 40px 20px;
@@ -300,6 +329,10 @@ body {
 	border-radius: 50%;
 	animation: spin 0.7s linear infinite;
 }
+.spinner-muted {
+	border-color: var(--border);
+	border-top-color: var(--accent);
+}
 @keyframes spin {
 	to { transform: rotate(360deg); }
 }
@@ -308,8 +341,12 @@ body {
 		flex-direction: column;
 		align-items: stretch;
 	}
-	.client-item .btn {
+	.client-actions {
 		width: 100%;
+		flex-wrap: wrap;
+	}
+	.client-actions .btn {
+		flex: 1 1 auto;
 	}
 }
 </style>
@@ -374,6 +411,14 @@ body {
 			logout: '退出',
 			wake: '唤醒',
 			waking: '唤醒中...',
+			checkStatus: '查询设备在线状态',
+			checkingStatus: '查询中...',
+			statusOnline: '在线',
+			statusOffline: '离线',
+			toastOnline: '设备在线：',
+			toastOffline: '设备离线：',
+			toastOfflineNoIp: '未检测到在线（ARP/DHCP 未发现 IP）：',
+			checkFail: '查询状态失败：',
 			empty: '暂无可唤醒设备，请先在 OpenWrt LuCI 管理页中添加主机。',
 			wakeOk: '已发送唤醒包：',
 			wakeFail: '唤醒失败：',
@@ -399,6 +444,14 @@ body {
 			logout: 'Sign Out',
 			wake: 'Wake',
 			waking: 'Waking...',
+			checkStatus: 'Check Online Status',
+			checkingStatus: 'Checking...',
+			statusOnline: 'Online',
+			statusOffline: 'Offline',
+			toastOnline: 'Device is online: ',
+			toastOffline: 'Device is offline: ',
+			toastOfflineNoIp: 'Offline (no IP found in ARP/DHCP): ',
+			checkFail: 'Status check failed: ',
 			empty: 'No host clients configured. Please add hosts in OpenWrt LuCI.',
 			wakeOk: 'Wake packet sent: ',
 			wakeFail: 'Wake failed: ',
@@ -421,6 +474,7 @@ body {
 	let lockTimer = null;
 	let lockUntil = 0;
 	let csrfToken = '';
+	let manualStatusMap = {};
 
 	const el = {
 		brandTitle: document.getElementById('brandTitle'),
@@ -580,8 +634,25 @@ body {
 				metaEl.appendChild(ethEl);
 			}
 
+			const statusEl = document.createElement('span');
+			statusEl.className = 'status-pill hidden';
+			if (manualStatusMap[item.id])
+				applyStatusPill(statusEl, manualStatusMap[item.id]);
+			metaEl.appendChild(statusEl);
+
 			info.appendChild(nameEl);
 			info.appendChild(metaEl);
+
+			const actions = document.createElement('div');
+			actions.className = 'client-actions';
+
+			const checkBtn = document.createElement('button');
+			checkBtn.type = 'button';
+			checkBtn.className = 'btn btn-ghost';
+			checkBtn.textContent = t('checkStatus');
+			checkBtn.addEventListener('click', function() {
+				handleCheckStatus(item, checkBtn, statusEl);
+			});
 
 			const wakeBtn = document.createElement('button');
 			wakeBtn.type = 'button';
@@ -591,8 +662,11 @@ body {
 				handleWake(item, wakeBtn);
 			});
 
+			actions.appendChild(checkBtn);
+			actions.appendChild(wakeBtn);
+
 			row.appendChild(info);
-			row.appendChild(wakeBtn);
+			row.appendChild(actions);
 			el.clientList.appendChild(row);
 		});
 	}
@@ -618,6 +692,71 @@ body {
 			showToast(t('errNetwork'), 'err');
 		} finally {
 			el.refreshBtn.disabled = false;
+		}
+	}
+
+	function applyStatusPill(pillEl, info) {
+		if (!pillEl || !info)
+			return;
+		const online = !!info.online;
+		pillEl.className = 'status-pill ' + (online ? 'online' : 'offline');
+		pillEl.textContent = '';
+
+		const dot = document.createElement('span');
+		dot.className = 'status-dot';
+		pillEl.appendChild(dot);
+
+		let text = online ? t('statusOnline') : t('statusOffline');
+		if (info.ip)
+			text += ' · ' + info.ip;
+		pillEl.appendChild(document.createTextNode(text));
+	}
+
+	async function handleCheckStatus(item, btn, pillEl) {
+		btn.disabled = true;
+		btn.textContent = '';
+		const sp = document.createElement('span');
+		sp.className = 'spinner spinner-muted';
+		const txt = document.createElement('span');
+		txt.textContent = t('checkingStatus');
+		btn.appendChild(sp);
+		btn.appendChild(txt);
+
+		try {
+			const resp = await apiRequest('check_status', 'POST', { section: item.id, csrf_token: csrfToken });
+			if (resp.status === 401 || resp.status === 403) {
+				csrfToken = '';
+				manualStatusMap = {};
+				showLogin(t('errSessionExpired'));
+				return;
+			}
+			const label = item.name || item.macaddr;
+			if (resp.data && resp.data.ok) {
+				const online = !!resp.data.online;
+				const ip = resp.data.ip || '';
+				const info = { online: online, ip: ip, reason: resp.data.reason || '' };
+				manualStatusMap[item.id] = info;
+				applyStatusPill(pillEl, info);
+
+				const ipSuffix = ip ? (' (' + ip + ')') : '';
+				if (online) {
+					showToast(t('toastOnline') + label + ipSuffix, 'ok');
+				} else if (resp.data.reason === 'no_ip') {
+					showToast(t('toastOfflineNoIp') + label, '');
+				} else {
+					showToast(t('toastOffline') + label + ipSuffix, '');
+				}
+			} else {
+				const detail = (resp.data && (resp.data.data || resp.data.error))
+					? (' (' + (resp.data.data || resp.data.error) + ')')
+					: '';
+				showToast(t('checkFail') + label + detail, 'err');
+			}
+		} catch (e) {
+			showToast(t('errNetwork'), 'err');
+		} finally {
+			btn.disabled = false;
+			btn.textContent = t('checkStatus');
 		}
 	}
 
@@ -706,6 +845,7 @@ body {
 	});
 
 	el.refreshBtn.addEventListener('click', function() {
+		manualStatusMap = {};
 		loadClients();
 	});
 
@@ -714,6 +854,7 @@ body {
 			await apiRequest('logout', 'POST', { csrf_token: csrfToken });
 		} catch (e) {}
 		csrfToken = '';
+		manualStatusMap = {};
 		showLogin();
 		showToast(t('loggedOut'), 'ok');
 	});

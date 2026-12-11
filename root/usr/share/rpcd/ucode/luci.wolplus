@@ -14,6 +14,13 @@ const methods = {
 		}
 	},
 
+	check_status: {
+		args: { section: 'string' },
+		call: function(request) {
+			return wolplus.check_section_status(request.args.section);
+		}
+	},
+
 	status: {
 		args: {},
 		call: function() {

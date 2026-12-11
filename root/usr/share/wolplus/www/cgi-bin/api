@@ -381,4 +381,30 @@ if (action == 'awake') {
 	});
 }
 
+if (action == 'check_status') {
+	if (method != 'POST')
+		send_json(405, { ok: false, error: 'method_not_allowed' });
+
+	let sess = get_valid_session(now);
+	if (!sess)
+		send_json(401, { ok: false, error: 'unauthorized' });
+
+	let body = read_json_body();
+	if (!body || type(body.csrf_token) != 'string' || !wolplus.constant_time_equal(body.csrf_token, sess.rec.csrf))
+		send_json(403, { ok: false, error: 'csrf_rejected' });
+
+	if (type(body.section) != 'string')
+		send_json(400, { ok: false, error: 'invalid_section' });
+
+	let res = wolplus.check_section_status(body.section);
+	send_json(res.ok ? 200 : 400, {
+		ok: res.ok,
+		online: !!res.online,
+		ip: res.ip || '',
+		reason: res.reason || '',
+		error: res.error || '',
+		data: res.data || ''
+	});
+}
+
 send_json(404, { ok: false, error: 'unknown_action' });

@@ -3,14 +3,14 @@
 		"description": "Grant UCI and RPC access for luci-app-wolplus",
 		"read": {
 			"ubus": {
-				"luci.wolplus": [ "awake", "status" ],
+				"luci.wolplus": [ "awake", "check_status", "status" ],
 				"luci-rpc": [ "getHostHints", "getNetworkDevices" ]
 			},
 			"uci": [ "wolplus" ]
 		},
 		"write": {
 			"ubus": {
-				"luci.wolplus": [ "awake", "set_password", "clear_sessions" ]
+				"luci.wolplus": [ "awake", "check_status", "set_password", "clear_sessions" ]
 			},
 			"uci": [ "wolplus" ]
 		}
